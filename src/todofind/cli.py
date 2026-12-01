@@ -31,6 +31,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="formato de saída (padrão: text)",
     )
     parser.add_argument("--summary", action="store_true", help="mostra só a contagem por marcador")
+    parser.add_argument("--exclude", action="append", default=[], help="padrão glob de arquivo a ignorar (repetível)")
     parser.add_argument(
         "--fail-on-found",
         action="store_true",
@@ -47,7 +48,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print("erro: nenhum marcador informado", file=sys.stderr)
         return 2
 
-    findings = scan_path(args.path, tags)
+    findings = scan_path(args.path, tags, exclude=args.exclude)
 
     if args.format == "json":
         payload = [f.__dict__ for f in findings]

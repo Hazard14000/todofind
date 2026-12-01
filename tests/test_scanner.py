@@ -40,6 +40,11 @@ def test_custom_tags(tmp_path):
     assert [f.tag for f in found] == ["HACK"]
 
 
+def test_scan_path_excludes_glob_patterns(tmp_path):
+    root = make_project(tmp_path)
+    assert not any("a.py" in item.path for item in scan_path(root, exclude=["a.py"]))
+
+
 def test_word_boundary_avoids_false_positives(tmp_path):
     f = tmp_path / "c.txt"
     f.write_text("mastodon TODOLIST autodo\n")
