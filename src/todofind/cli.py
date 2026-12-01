@@ -11,6 +11,8 @@ from typing import Sequence
 from . import __version__
 from .scanner import DEFAULT_TAGS, scan_path
 
+TAG_COLORS = ("31", "33", "35", "36", "34", "32")
+
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
@@ -58,9 +60,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"{tag}: {counts.get(tag, 0)}")
         print(f"total: {len(findings)}")
     else:
+        colors = dict(zip(tags, TAG_COLORS, strict=False))
+        use_color = sys.stdout.isatty()
         for f in findings:
             suffix = f" {f.text}" if f.text else ""
-            print(f"{f.path}:{f.line}: [{f.tag}]{suffix}")
+            tag = f.tag
+            if use_color:
+                tag = f"\033[{colors.get(f.tag, '37')}m{tag}\033[0m"
+            print(f"{f.path}:{f.line}: [{tag}]{suffix}")
 
     if args.fail_on_found and findings:
         return 1

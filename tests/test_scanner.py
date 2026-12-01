@@ -1,4 +1,5 @@
 import json
+from io import StringIO
 
 from todofind.cli import main
 from todofind.scanner import scan_file, scan_path
@@ -60,6 +61,17 @@ def test_cli_summary(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "TODO: 1" in out
     assert "total: 4" in out
+
+
+def test_cli_uses_colors_only_for_terminals(tmp_path, monkeypatch):
+    class Terminal(StringIO):
+        def isatty(self):
+            return True
+
+    output = Terminal()
+    monkeypatch.setattr("todofind.cli.sys.stdout", output)
+    assert main([str(make_project(tmp_path))]) == 0
+    assert "\033[" in output.getvalue()
 
 
 def test_cli_fail_on_found(tmp_path):
