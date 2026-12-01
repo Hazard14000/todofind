@@ -9,7 +9,8 @@ from collections import Counter
 from typing import Sequence
 
 from . import __version__
-from .scanner import DEFAULT_TAGS, scan_path
+from .config import load_config
+from .scanner import DEFAULT_IGNORE_DIRS, DEFAULT_TAGS, scan_path
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -21,8 +22,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "-t",
         "--tags",
-        default=",".join(DEFAULT_TAGS),
-        help="marcadores separados por vírgula (padrão: %(default)s)",
+        default=None,
+        help=f"marcadores separados por vírgula (padrão: {','.join(DEFAULT_TAGS)})",
     )
     parser.add_argument(
         "--format",
@@ -42,12 +43,26 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    tags = [t.strip().upper() for t in args.tags.split(",") if t.strip()]
+    config = load_config(args.path)
+
+    if args.tags is not None:
+        tags = [t.strip().upper() for t in args.tags.split(",") if t.strip()]
+    elif config.tags is not None:
+        tags = list(config.tags)
+    else:
+        tags = list(DEFAULT_TAGS)
+
     if not tags:
         print("erro: nenhum marcador informado", file=sys.stderr)
         return 2
 
-    findings = scan_path(args.path, tags)
+    ignore_dirs = (
+        DEFAULT_IGNORE_DIRS | frozenset(config.ignore_dirs)
+        if config.ignore_dirs
+        else DEFAULT_IGNORE_DIRS
+    )
+
+    findings = scan_path(args.path, tags, ignore_dirs=ignore_dirs)
 
     if args.format == "json":
         payload = [f.__dict__ for f in findings]

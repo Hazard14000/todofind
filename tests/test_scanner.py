@@ -1,6 +1,7 @@
 import json
 
 from todofind.cli import main
+from todofind.config import _parse_tool_todofind_fallback, load_config
 from todofind.scanner import scan_file, scan_path
 
 
@@ -68,3 +69,67 @@ def test_cli_fail_on_found(tmp_path):
     empty = tmp_path / "empty"
     empty.mkdir()
     assert main([str(empty), "--fail-on-found"]) == 0
+
+
+def test_pyproject_config_tags_and_ignore_dirs(tmp_path, capsys):
+    root = make_project(tmp_path)
+    (root / "vendor").mkdir()
+    (root / "vendor" / "third_party.py").write_text("# TODO: ignorar pasta vendor\n")
+    (root / "pyproject.toml").write_text(
+        '[tool.todofind]\n'
+        'tags = ["todo", "fixme"]\n'
+        'ignore_dirs = ["vendor"]\n',
+        encoding="utf-8",
+    )
+
+    assert main([str(root), "--format", "json"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert [(item["tag"], item["text"]) for item in data] == [
+        ("TODO", "trocar por constante"),
+        ("FIXME", "quebra com None"),
+    ]
+    assert not any("vendor" in item["path"] for item in data)
+    assert not any("node_modules" in item["path"] for item in data)
+
+
+def test_pyproject_config_discovered_in_parent_and_overridden_by_cli(tmp_path, capsys):
+    sub = tmp_path / "pkg"
+    sub.mkdir()
+    (sub / "mod.py").write_text("# HACK: temporário\n# TODO: pendente\n", encoding="utf-8")
+    (tmp_path / "pyproject.toml").write_text(
+        '[tool.todofind]\ntags = ["TODO"]\n',
+        encoding="utf-8",
+    )
+
+    assert main([str(sub), "--format", "json"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert [item["tag"] for item in data] == ["TODO"]
+
+    # Opção --tags na linha de comando sobrescreve pyproject.toml.
+    assert main([str(sub), "-t", "HACK", "--format", "json"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert [item["tag"] for item in data] == ["HACK"]
+
+
+def test_pyproject_config_ignore_alias_and_fallback_parser(tmp_path):
+    (tmp_path / "pyproject.toml").write_text(
+        '[tool.todofind]\n'
+        'ignore = ["generated", "tmp_out"]\n',
+        encoding="utf-8",
+    )
+    cfg = load_config(tmp_path)
+    assert cfg.tags is None
+    assert cfg.ignore_dirs == ("generated", "tmp_out")
+
+    sample = (
+        "[project]\n"
+        'name = "demo"\n\n'
+        "[tool.todofind]\n"
+        'tags = [\n'
+        '  "TODO", # marcador padrão\n'
+        '  "FIXME",\n'
+        "]\n"
+        'ignore_dirs = ["vendor", "generated"]\n'
+    )
+    parsed = _parse_tool_todofind_fallback(sample)
+    assert parsed == {"tags": ["TODO", "FIXME"], "ignore_dirs": ["vendor", "generated"]}
