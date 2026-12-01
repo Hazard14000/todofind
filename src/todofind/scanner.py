@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import re
+from fnmatch import fnmatch
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Iterator
@@ -69,25 +70,29 @@ def scan_file(path: str | os.PathLike[str], tags: Iterable[str] = DEFAULT_TAGS) 
     return findings
 
 
-def _iter_files(root: Path, ignore_dirs: frozenset[str]) -> Iterator[Path]:
+def _iter_files(root: Path, ignore_dirs: frozenset[str], exclude: tuple[str, ...]) -> Iterator[Path]:
     if root.is_file():
         yield root
         return
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = sorted(d for d in dirnames if d not in ignore_dirs)
         for name in sorted(filenames):
-            yield Path(dirpath) / name
+            path = Path(dirpath) / name
+            relative = path.relative_to(root).as_posix()
+            if not any(fnmatch(relative, pattern) for pattern in exclude):
+                yield path
 
 
 def scan_path(
     root: str | os.PathLike[str],
     tags: Iterable[str] = DEFAULT_TAGS,
     ignore_dirs: Iterable[str] = DEFAULT_IGNORE_DIRS,
+    exclude: Iterable[str] = (),
 ) -> list[Finding]:
     """Varre um arquivo ou diretório recursivamente."""
     tags = tuple(tags)
     ignore = frozenset(ignore_dirs)
     results: list[Finding] = []
-    for file in _iter_files(Path(root), ignore):
+    for file in _iter_files(Path(root), ignore, tuple(exclude)):
         results.extend(scan_file(file, tags))
     return results
