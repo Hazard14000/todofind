@@ -68,3 +68,9 @@ def test_cli_fail_on_found(tmp_path):
     empty = tmp_path / "empty"
     empty.mkdir()
     assert main([str(empty), "--fail-on-found"]) == 0
+
+
+def test_cli_missing_path_returns_clear_error(tmp_path, capsys):
+    missing = tmp_path / "nao-existe"
+    assert main([str(missing)]) == 2
+    assert f"erro: caminho não encontrado: {missing}" in capsys.readouterr().err
