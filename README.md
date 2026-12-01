@@ -46,6 +46,20 @@ Pastas como `.git`, `node_modules`, `.venv` e `__pycache__` são ignoradas, assi
 - run: todofind --fail-on-found -t FIXME
 ```
 
+## Uso com pre-commit
+
+Adicione o repositório à configuração do pre-commit para bloquear commits que
+contenham `FIXME`:
+
+```yaml
+repos:
+  - repo: https://github.com/Hazard14000/todofind
+    rev: v0.1.0
+    hooks:
+      - id: todofind
+        args: [--fail-on-found, -t, FIXME]
+```
+
 ## Desenvolvimento
 
 ```bash
