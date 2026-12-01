@@ -1,5 +1,7 @@
 # todofind
 
+[![PyPI](https://img.shields.io/pypi/v/todofind)](https://pypi.org/project/todofind/) [![Testes](https://github.com/Hazard14000/todofind/actions/workflows/tests.yml/badge.svg)](https://github.com/Hazard14000/todofind/actions/workflows/tests.yml) [![Python](https://img.shields.io/pypi/pyversions/todofind)](https://pypi.org/project/todofind/)
+
 Ferramenta de linha de comando, sem dependências, que encontra comentários `TODO`, `FIXME`, `HACK`, `XXX`, `BUG` e `NOTE` em um projeto.
 
 ## Instalação
@@ -65,12 +67,7 @@ pytest
 
 ## Contribuindo
 
-Contribuições são bem-vindas! Veja issues marcadas com `good first issue`. Ideias para começar:
-
-- ler `.gitignore` para decidir o que ignorar
-- saída colorida no terminal
-- opção `--exclude` com padrões glob
-- suporte a configuração em `pyproject.toml`
+Contribuições são bem-vindas, inclusive de quem está começando no open source! Veja o [guia de contribuição](CONTRIBUTING.md) e as [issues para iniciantes](https://github.com/Hazard14000/todofind/labels/good%20first%20issue).
 
 ## Licença
 
