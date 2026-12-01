@@ -60,7 +60,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"{tag}: {counts.get(tag, 0)}")
         print(f"total: {len(findings)}")
     else:
-        colors = dict(zip(tags, TAG_COLORS, strict=False))
+        colors = dict(zip(tags, TAG_COLORS))
         use_color = sys.stdout.isatty()
         for f in findings:
             suffix = f" {f.text}" if f.text else ""
