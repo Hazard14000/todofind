@@ -62,6 +62,12 @@ def test_cli_summary(tmp_path, capsys):
     assert "total: 4" in out
 
 
+def test_cli_json_summary(tmp_path, capsys):
+    root = make_project(tmp_path)
+    assert main([str(root), "--summary", "--format", "json"]) == 0
+    assert json.loads(capsys.readouterr().out) == {"TODO": 1, "FIXME": 1, "HACK": 1, "XXX": 0, "BUG": 0, "NOTE": 1, "total": 4}
+
+
 def test_cli_fail_on_found(tmp_path):
     root = make_project(tmp_path)
     assert main([str(root), "--fail-on-found"]) == 1

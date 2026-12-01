@@ -50,7 +50,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     findings = scan_path(args.path, tags)
 
     if args.format == "json":
-        payload = [f.__dict__ for f in findings]
+        if args.summary:
+            counts = Counter(f.tag for f in findings)
+            payload = {tag: counts.get(tag, 0) for tag in tags}
+            payload["total"] = len(findings)
+        else:
+            payload = [f.__dict__ for f in findings]
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     elif args.summary:
         counts = Counter(f.tag for f in findings)
