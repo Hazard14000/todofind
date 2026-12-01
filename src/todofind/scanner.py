@@ -69,14 +69,40 @@ def scan_file(path: str | os.PathLike[str], tags: Iterable[str] = DEFAULT_TAGS) 
     return findings
 
 
-def _iter_files(root: Path, ignore_dirs: frozenset[str]) -> Iterator[Path]:
+def _gitignore_patterns(root: Path) -> tuple[str, ...]:
+    gitignore = root / ".gitignore"
+    if not gitignore.is_file():
+        return ()
+    try:
+        return tuple(
+            line.strip().lstrip("/")
+            for line in gitignore.read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.lstrip().startswith(("#", "!"))
+        )
+    except OSError:
+        return ()
+
+
+def _is_ignored(relative: str, patterns: tuple[str, ...]) -> bool:
+    return any(
+        relative.startswith(pattern.rstrip("/") + "/") if pattern.endswith("/") else fnmatch(relative, pattern)
+        for pattern in patterns
+    )
+
+
+def _iter_files(root: Path, ignore_dirs: frozenset[str], gitignore: tuple[str, ...]) -> Iterator[Path]:
     if root.is_file():
         yield root
         return
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = sorted(d for d in dirnames if d not in ignore_dirs)
+        dirnames[:] = sorted(
+            d for d in dirnames
+            if d not in ignore_dirs and not _is_ignored((Path(dirpath) / d).relative_to(root).as_posix() + "/", gitignore)
+        )
         for name in sorted(filenames):
-            yield Path(dirpath) / name
+            path = Path(dirpath) / name
+            if not _is_ignored(path.relative_to(root).as_posix(), gitignore):
+                yield path
 
 
 def scan_path(
@@ -88,6 +114,8 @@ def scan_path(
     tags = tuple(tags)
     ignore = frozenset(ignore_dirs)
     results: list[Finding] = []
-    for file in _iter_files(Path(root), ignore):
+    path_root = Path(root)
+    patterns = _gitignore_patterns(path_root) if path_root.is_dir() else ()
+    for file in _iter_files(path_root, ignore, patterns):
         results.extend(scan_file(file, tags))
     return results
