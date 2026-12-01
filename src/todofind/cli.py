@@ -6,6 +6,7 @@ import argparse
 import json
 import sys
 from collections import Counter
+from pathlib import Path
 from typing import Sequence
 
 from . import __version__
@@ -45,6 +46,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     tags = [t.strip().upper() for t in args.tags.split(",") if t.strip()]
     if not tags:
         print("erro: nenhum marcador informado", file=sys.stderr)
+        return 2
+
+    if not Path(args.path).exists():
+        print(f"erro: caminho não encontrado: {args.path}", file=sys.stderr)
         return 2
 
     findings = scan_path(args.path, tags)
