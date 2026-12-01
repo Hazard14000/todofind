@@ -23,6 +23,8 @@ def test_scan_file_finds_tags_and_lines(tmp_path):
     assert [(f.line, f.tag) for f in found] == [(1, "TODO"), (3, "FIXME")]
     assert found[0].text == "trocar por constante"
     assert found[1].text == "quebra com None"
+    assert found[0].author == ""
+    assert found[1].author == "ana"
 
 
 def test_scan_path_ignores_dirs_and_binaries(tmp_path):
@@ -51,7 +53,8 @@ def test_cli_json_output(tmp_path, capsys):
     assert main([str(root), "--format", "json"]) == 0
     data = json.loads(capsys.readouterr().out)
     assert len(data) == 4
-    assert {"path", "line", "tag", "text"} <= set(data[0])
+    assert {"path", "line", "tag", "text", "author"} <= set(data[0])
+    assert data[1]["author"] == "ana"
 
 
 def test_cli_summary(tmp_path, capsys):

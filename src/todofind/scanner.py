@@ -41,12 +41,13 @@ class Finding:
     line: int
     tag: str
     text: str
+    author: str = ""
 
 
 def _build_pattern(tags: Iterable[str]) -> re.Pattern[str]:
     escaped = "|".join(re.escape(t) for t in tags)
     # Ex.: "# TODO: ajustar", "// FIXME(joao) quebrar", "/* HACK - gambiarra */"
-    return re.compile(rf"\b({escaped})\b\s*(?:\([^)]*\))?\s*[:\-]?\s*(.*)")
+    return re.compile(rf"\b({escaped})\b\s*(?:\(([^)]*)\))?\s*[:\-]?\s*(.*)")
 
 
 def scan_file(path: str | os.PathLike[str], tags: Iterable[str] = DEFAULT_TAGS) -> list[Finding]:
@@ -61,8 +62,9 @@ def scan_file(path: str | os.PathLike[str], tags: Iterable[str] = DEFAULT_TAGS) 
             for lineno, line in enumerate(fh, start=1):
                 match = pattern.search(line)
                 if match:
-                    text = match.group(2).strip().rstrip("*/").strip()
-                    findings.append(Finding(str(p), lineno, match.group(1), text))
+                    text = match.group(3).strip().rstrip("*/").strip()
+                    author = (match.group(2) or "").strip()
+                    findings.append(Finding(str(p), lineno, match.group(1), text, author))
     except (UnicodeDecodeError, OSError):
         # Arquivo binário ou ilegível: ignora silenciosamente.
         return []
