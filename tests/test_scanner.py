@@ -54,6 +54,14 @@ def test_cli_json_output(tmp_path, capsys):
     assert {"path", "line", "tag", "text"} <= set(data[0])
 
 
+def test_cli_csv_output(tmp_path, capsys):
+    root = make_project(tmp_path)
+    assert main([str(root), "--format", "csv"]) == 0
+    rows = capsys.readouterr().out.splitlines()
+    assert rows[0] == "path,line,tag,text"
+    assert any(",1,TODO,trocar por constante" in row for row in rows[1:])
+
+
 def test_cli_summary(tmp_path, capsys):
     root = make_project(tmp_path)
     main([str(root), "--summary"])
