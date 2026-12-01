@@ -25,6 +25,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="marcadores separados por vírgula (padrão: %(default)s)",
     )
     parser.add_argument(
+        "-i",
+        "--ignore-case",
+        action="store_true",
+        help="ignora maiúsculas/minúsculas ao buscar marcadores (a saída mostra o marcador em maiúsculas)",
+    )
+    parser.add_argument(
         "--format",
         choices=("text", "json"),
         default="text",
@@ -47,7 +53,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print("erro: nenhum marcador informado", file=sys.stderr)
         return 2
 
-    findings = scan_path(args.path, tags)
+    findings = scan_path(args.path, tags, ignore_case=args.ignore_case)
 
     if args.format == "json":
         payload = [f.__dict__ for f in findings]

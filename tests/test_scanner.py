@@ -68,3 +68,47 @@ def test_cli_fail_on_found(tmp_path):
     empty = tmp_path / "empty"
     empty.mkdir()
     assert main([str(empty), "--fail-on-found"]) == 0
+
+
+def make_lowercase_project(tmp_path):
+    (tmp_path / "d.py").write_text("# todo: minúsculo\nx = 1  # Fixme(ana) misto\n")
+    return tmp_path
+
+
+def test_ignore_case_finds_lowercase_and_mixed_tags(tmp_path):
+    root = make_lowercase_project(tmp_path)
+    found = scan_file(root / "d.py", ignore_case=True)
+    assert [(f.line, f.tag) for f in found] == [(1, "TODO"), (2, "FIXME")]
+    assert found[0].text == "minúsculo"
+    assert found[1].text == "misto"
+
+
+def test_case_sensitive_by_default(tmp_path):
+    root = make_lowercase_project(tmp_path)
+    assert scan_file(root / "d.py") == []
+    assert scan_path(root) == []
+
+
+def test_cli_ignore_case(tmp_path, capsys):
+    root = make_lowercase_project(tmp_path)
+    assert main([str(root), "--ignore-case"]) == 0
+    out = capsys.readouterr().out
+    assert "[TODO] minúsculo" in out
+    assert "[FIXME] misto" in out
+    assert main([str(root), "-i", "--summary"]) == 0
+    assert "total: 2" in capsys.readouterr().out
+
+
+def test_cli_case_sensitive_by_default(tmp_path, capsys):
+    root = make_lowercase_project(tmp_path)
+    assert main([str(root)]) == 0
+    assert capsys.readouterr().out == ""
+
+
+def test_cli_ignore_case_unicode_spelling_counts_under_configured_tag(tmp_path, capsys):
+    (tmp_path / "e.py").write_text("# F\u0130XME: grafia unicode\n# hac\u212a: kelvin\n")
+    assert main([str(tmp_path), "-i", "--summary"]) == 0
+    out = capsys.readouterr().out
+    assert "FIXME: 1" in out
+    assert "HACK: 1" in out
+    assert "total: 2" in out
