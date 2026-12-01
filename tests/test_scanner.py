@@ -34,6 +34,15 @@ def test_scan_path_ignores_dirs_and_binaries(tmp_path):
     assert len(found) == 4
 
 
+def test_scan_path_respects_gitignore(tmp_path):
+    root = make_project(tmp_path)
+    (root / ".gitignore").write_text("ignored/\n*.generated\n")
+    (root / "ignored").mkdir()
+    (root / "ignored" / "todo.py").write_text("# TODO: ignore\n")
+    (root / "keep.generated").write_text("# TODO: ignore\n")
+    assert len(scan_path(root)) == 4
+
+
 def test_custom_tags(tmp_path):
     root = make_project(tmp_path)
     found = scan_path(root, tags=["HACK"])
