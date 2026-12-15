@@ -24,6 +24,8 @@ def test_scan_file_finds_tags_and_lines(tmp_path):
     assert [(f.line, f.tag) for f in found] == [(1, "TODO"), (3, "FIXME")]
     assert found[0].text == "trocar por constante"
     assert found[1].text == "quebra com None"
+    assert found[0].author == ""
+    assert found[1].author == "ana"
 
 
 def test_scan_path_ignores_dirs_and_binaries(tmp_path):
@@ -52,7 +54,16 @@ def test_cli_json_output(tmp_path, capsys):
     assert main([str(root), "--format", "json"]) == 0
     data = json.loads(capsys.readouterr().out)
     assert len(data) == 4
-    assert {"path", "line", "tag", "text"} <= set(data[0])
+    assert {"path", "line", "tag", "text", "author"} <= set(data[0])
+    assert data[1]["author"] == "ana"
+
+
+def test_cli_csv_output(tmp_path, capsys):
+    root = make_project(tmp_path)
+    assert main([str(root), "--format", "csv"]) == 0
+    rows = capsys.readouterr().out.splitlines()
+    assert rows[0] == "path,line,tag,text"
+    assert any(",1,TODO,trocar por constante" in row for row in rows[1:])
 
 
 def test_cli_summary(tmp_path, capsys):
@@ -63,12 +74,24 @@ def test_cli_summary(tmp_path, capsys):
     assert "total: 4" in out
 
 
+def test_cli_json_summary(tmp_path, capsys):
+    root = make_project(tmp_path)
+    assert main([str(root), "--summary", "--format", "json"]) == 0
+    assert json.loads(capsys.readouterr().out) == {"TODO": 1, "FIXME": 1, "HACK": 1, "XXX": 0, "BUG": 0, "NOTE": 1, "total": 4}
+
+
 def test_cli_fail_on_found(tmp_path):
     root = make_project(tmp_path)
     assert main([str(root), "--fail-on-found"]) == 1
     empty = tmp_path / "empty"
     empty.mkdir()
     assert main([str(empty), "--fail-on-found"]) == 0
+
+
+def test_cli_missing_path_returns_clear_error(tmp_path, capsys):
+    missing = tmp_path / "nao-existe"
+    assert main([str(missing)]) == 2
+    assert f"erro: caminho não encontrado: {missing}" in capsys.readouterr().err
 
 
 def test_pyproject_config_tags_and_ignore_dirs(tmp_path, capsys):
