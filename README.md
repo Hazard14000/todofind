@@ -39,6 +39,18 @@ src/app.py:40: [FIXME] quebra com None
 
 Pastas como `.git`, `node_modules`, `.venv` e `__pycache__` são ignoradas, assim como arquivos binários ou maiores que 1 MB.
 
+## Configuração (`pyproject.toml`)
+
+É possível definir marcadores e pastas ignoradas extras na seção `[tool.todofind]` do `pyproject.toml`:
+
+```toml
+[tool.todofind]
+tags = ["TODO", "FIXME", "BUG"]
+ignore_dirs = ["vendor", "generated"]
+```
+
+A opção `-t`/`--tags` na linha de comando sobrescreve `tags` do `pyproject.toml`. As pastas em `ignore_dirs` são somadas à lista padrão.
+
 ## Uso em CI (GitHub Actions)
 
 ```yaml
