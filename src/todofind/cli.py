@@ -27,6 +27,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="marcadores separados por vírgula (padrão: %(default)s)",
     )
     parser.add_argument(
+        "-i",
+        "--ignore-case",
+        action="store_true",
+        help="ignora maiúsculas/minúsculas ao buscar marcadores (a saída mostra o marcador em maiúsculas)",
+    )
+    parser.add_argument(
         "--format",
         choices=("text", "json", "csv"),
         default="text",
@@ -53,7 +59,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"erro: caminho não encontrado: {args.path}", file=sys.stderr)
         return 2
 
-    findings = scan_path(args.path, tags)
+    findings = scan_path(args.path, tags, ignore_case=args.ignore_case)
 
     if args.format == "json":
         if args.summary:
