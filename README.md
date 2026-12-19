@@ -26,6 +26,7 @@ todofind src/                 # varre uma pasta
 todofind app.py               # varre um arquivo
 todofind -t TODO,FIXME        # só estes marcadores
 todofind --summary            # contagem por marcador
+todofind --summary --format csv  # colunas tag e count, com total na última linha
 todofind --format json        # saída em JSON
 todofind --fail-on-found      # código de saída 1 se achar algo (CI)
 ```
