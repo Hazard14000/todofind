@@ -79,6 +79,21 @@ def test_cli_json_summary(tmp_path, capsys):
     assert json.loads(capsys.readouterr().out) == {"TODO": 1, "FIXME": 1, "HACK": 1, "XXX": 0, "BUG": 0, "NOTE": 1, "total": 4}
 
 
+def test_cli_csv_summary(tmp_path, capsys):
+    root = make_project(tmp_path)
+    (root / "c.py").write_text("# TODO: revisar\n")
+    args = [str(root), "--summary", "--format", "csv", "-t", "FIXME,BUG,TODO"]
+    assert main([*args, "--fail-on-found"]) == 1
+    assert capsys.readouterr().out.splitlines() == [
+        "tag,count", "FIXME,1", "BUG,0", "TODO,2", "total,3",
+    ]
+
+
+def test_cli_csv_summary_empty(tmp_path, capsys):
+    assert main([str(tmp_path), "--format", "csv", "--summary", "-t", "TODO"]) == 0
+    assert capsys.readouterr().out.splitlines() == ["tag,count", "TODO,0", "total,0"]
+
+
 def test_cli_fail_on_found(tmp_path):
     root = make_project(tmp_path)
     assert main([str(root), "--fail-on-found"]) == 1
