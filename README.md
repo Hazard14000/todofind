@@ -27,6 +27,7 @@ todofind app.py               # varre um arquivo
 todofind -t TODO,FIXME        # só estes marcadores
 todofind -i                   # ignora maiúsculas/minúsculas (--ignore-case)
 todofind --summary            # contagem por marcador
+todofind --summary --format csv  # colunas tag e count, com total na última linha
 todofind --format json        # saída em JSON
 todofind --fail-on-found      # código de saída 1 se achar algo (CI)
 ```
@@ -39,6 +40,18 @@ src/app.py:40: [FIXME] quebra com None
 ```
 
 Pastas como `.git`, `node_modules`, `.venv` e `__pycache__` são ignoradas, assim como arquivos binários ou maiores que 1 MB.
+
+## Configuração (`pyproject.toml`)
+
+É possível definir marcadores e pastas ignoradas extras na seção `[tool.todofind]` do `pyproject.toml`:
+
+```toml
+[tool.todofind]
+tags = ["TODO", "FIXME", "BUG"]
+ignore_dirs = ["vendor", "generated"]
+```
+
+A opção `-t`/`--tags` na linha de comando sobrescreve `tags` do `pyproject.toml`. As pastas em `ignore_dirs` são somadas à lista padrão.
 
 ## Uso em CI (GitHub Actions)
 

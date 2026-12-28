@@ -11,7 +11,8 @@ from pathlib import Path
 from typing import Sequence
 
 from . import __version__
-from .scanner import DEFAULT_TAGS, scan_path
+from .config import load_config
+from .scanner import DEFAULT_IGNORE_DIRS, DEFAULT_TAGS, scan_path
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -23,8 +24,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "-t",
         "--tags",
-        default=",".join(DEFAULT_TAGS),
-        help="marcadores separados por vírgula (padrão: %(default)s)",
+        default=None,
+        help=f"marcadores separados por vírgula (padrão: {','.join(DEFAULT_TAGS)})",
     )
     parser.add_argument(
         "-i",
@@ -50,7 +51,15 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    tags = [t.strip().upper() for t in args.tags.split(",") if t.strip()]
+    config = load_config(args.path)
+
+    if args.tags is not None:
+        tags = [t.strip().upper() for t in args.tags.split(",") if t.strip()]
+    elif config.tags is not None:
+        tags = list(config.tags)
+    else:
+        tags = list(DEFAULT_TAGS)
+
     if not tags:
         print("erro: nenhum marcador informado", file=sys.stderr)
         return 2
@@ -59,24 +68,35 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"erro: caminho não encontrado: {args.path}", file=sys.stderr)
         return 2
 
-    findings = scan_path(args.path, tags, ignore_case=args.ignore_case)
+    ignore_dirs = (
+        DEFAULT_IGNORE_DIRS | frozenset(config.ignore_dirs)
+        if config.ignore_dirs
+        else DEFAULT_IGNORE_DIRS
+    )
+
+    findings = scan_path(
+        args.path, tags, ignore_dirs=ignore_dirs, ignore_case=args.ignore_case
+    )
+
+    if args.summary:
+        counts = Counter(f.tag for f in findings)
+        summary = {tag: counts[tag] for tag in tags}
+        summary["total"] = len(findings)
 
     if args.format == "json":
-        if args.summary:
-            counts = Counter(f.tag for f in findings)
-            payload = {tag: counts.get(tag, 0) for tag in tags}
-            payload["total"] = len(findings)
-        else:
-            payload = [f.__dict__ for f in findings]
+        payload = summary if args.summary else [f.__dict__ for f in findings]
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     elif args.format == "csv":
         writer = csv.writer(sys.stdout, lineterminator="\n")
-        writer.writerow(("path", "line", "tag", "text"))
-        writer.writerows((f.path, f.line, f.tag, f.text) for f in findings)
+        if args.summary:
+            writer.writerow(("tag", "count"))
+            writer.writerows(summary.items())
+        else:
+            writer.writerow(("path", "line", "tag", "text"))
+            writer.writerows((f.path, f.line, f.tag, f.text) for f in findings)
     elif args.summary:
-        counts = Counter(f.tag for f in findings)
         for tag in tags:
-            print(f"{tag}: {counts.get(tag, 0)}")
+            print(f"{tag}: {summary[tag]}")
         print(f"total: {len(findings)}")
     else:
         for f in findings:
