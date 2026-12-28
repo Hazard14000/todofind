@@ -28,6 +28,12 @@ def build_parser() -> argparse.ArgumentParser:
         help=f"marcadores separados por vírgula (padrão: {','.join(DEFAULT_TAGS)})",
     )
     parser.add_argument(
+        "-i",
+        "--ignore-case",
+        action="store_true",
+        help="ignora maiúsculas/minúsculas ao buscar marcadores (a saída mostra o marcador em maiúsculas)",
+    )
+    parser.add_argument(
         "--format",
         choices=("text", "json", "csv"),
         default="text",
@@ -68,7 +74,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         else DEFAULT_IGNORE_DIRS
     )
 
-    findings = scan_path(args.path, tags, ignore_dirs=ignore_dirs)
+    findings = scan_path(
+        args.path, tags, ignore_dirs=ignore_dirs, ignore_case=args.ignore_case
+    )
 
     if args.summary:
         counts = Counter(f.tag for f in findings)
