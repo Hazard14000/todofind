@@ -1,0 +1,6 @@
+- id: todofind
+  name: todofind
+  entry: todofind
+  language: python
+  types: [text]
+  pass_filenames: false
